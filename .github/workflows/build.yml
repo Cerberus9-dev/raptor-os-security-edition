@@ -55,8 +55,8 @@ jobs:
 
       - name: Validate scripts
         run: |
-          chmod +x .github/scripts/validate.sh
-          .github/scripts/validate.sh
+          chmod +x build/scripts/validate.sh
+          build/scripts/validate.sh
 
       - name: Build and push image
         uses: blue-build/github-action@v1

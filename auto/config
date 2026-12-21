@@ -32,6 +32,19 @@ lb config noauto "${@}" \
     --apt-indices false \
     --apt-recommends true \
     --cache-stages "" \
-    --bootappend-live "boot=live config components username=user autologin ignore_uuid live-media-timeout=30" \
-    --bootappend-live-failsafe "boot=live config components username=user autologin ignore_uuid live-media-timeout=30 nomodeset noapic noapm nodma nomce nolapic nosmp" \
-    --chroot-squashfs-compression-type zstd
+    --bootappend-live "boot=live config components username=user autologin ignore_uuid live-media-timeout=30"
+
+# The workflows build on ubuntu-24.04, whose live-build (3.0~a57) predates
+# --bootappend-live-failsafe and --chroot-squashfs-compression-type and
+# rejects both, which is what kept killing the Configure live-build step.
+# That version reads the fail-safe parameters from LB_BOOTAPPEND_FAILSAFE in
+# config/binary instead (appended to the normal live parameters for the
+# fail-safe entry, so only the extra parameters go here), and passes
+# MKSQUASHFS_OPTIONS from config/common through to mksquashfs. Setting both
+# here keeps the fail-safe entry and the zstd squashfs exactly as intended.
+if [ -f config/binary ]; then
+    printf '%s\n' 'LB_BOOTAPPEND_FAILSAFE="nomodeset noapic noapm nodma nomce nolapic nosmp"' >> config/binary
+fi
+if [ -f config/common ]; then
+    printf '%s\n' 'MKSQUASHFS_OPTIONS="-comp zstd"' >> config/common
+fi

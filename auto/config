@@ -32,19 +32,15 @@ lb config noauto "${@}" \
     --apt-indices false \
     --apt-recommends true \
     --cache-stages "" \
-    --bootappend-live "boot=live config components username=user autologin ignore_uuid live-media-timeout=30"
+    --bootappend-live "boot=live config components username=user autologin ignore_uuid live-media-timeout=30" \
+    --bootappend-failsafe "nomodeset noapic noapm nodma nomce nolapic nosmp"
 
 # The workflows build on ubuntu-24.04, whose live-build (3.0~a57) predates
 # --bootappend-live-failsafe and --chroot-squashfs-compression-type and
 # rejects both, which is what kept killing the Configure live-build step.
-# That version reads the fail-safe parameters from LB_BOOTAPPEND_FAILSAFE in
-# config/binary instead (appended to the normal live parameters for the
-# fail-safe entry, so only the extra parameters go here), and passes
-# MKSQUASHFS_OPTIONS from config/common through to mksquashfs. Setting both
-# here keeps the fail-safe entry and the zstd squashfs exactly as intended.
-if [ -f config/binary ]; then
-    printf '%s\n' 'LB_BOOTAPPEND_FAILSAFE="nomodeset noapic noapm nodma nomce nolapic nosmp"' >> config/binary
-fi
-if [ -f config/common ]; then
-    printf '%s\n' 'MKSQUASHFS_OPTIONS="-comp zstd"' >> config/common
-fi
+# That version spells the fail-safe option --bootappend-failsafe (the
+# bootloader templates append it to the normal live parameters, so only the
+# extra parameters go here), and it hardcodes "-comp xz" for the squashfs
+# in lb_binary_rootfs with no config option to override it. The workflows
+# patch that one line to zstd, the same way they already patch the other
+# live-build quirks, so the fail-safe entry and the zstd squashfs both stay.

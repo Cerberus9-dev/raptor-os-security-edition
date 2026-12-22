@@ -41,6 +41,23 @@ lb config noauto "${@}" \
 # That version spells the fail-safe option --bootappend-failsafe (the
 # bootloader templates append it to the normal live parameters, so only the
 # extra parameters go here), and it hardcodes "-comp xz" for the squashfs
-# in lb_binary_rootfs with no config option to override it. The workflows
-# patch that one line to zstd, the same way they already patch the other
-# live-build quirks, so the fail-safe entry and the zstd squashfs both stay.
+# in lb_binary_rootfs with no config option to override it. The patch at
+# the bottom of this script rewrites that one line to zstd, so the
+# fail-safe entry and the zstd squashfs both stay.
+
+# Patch the hardcoded squashfs compressor (see above). This runs from
+# auto/config because both ISO workflows call it right before lb build,
+# and it is the one place that covers both of them. On the runner sudo
+# is passwordless; anywhere else, fall back to a plain sed and only fail
+# if neither worked and xz is still in there.
+LB_ROOTFS="/usr/lib/live/build/lb_binary_rootfs"
+if [ -f "$LB_ROOTFS" ] && grep -q -- '-comp xz' "$LB_ROOTFS"; then
+    sudo -n sed -i 's#-comp xz#-comp zstd#g' "$LB_ROOTFS" 2>/dev/null \
+        || sed -i 's#-comp xz#-comp zstd#g' "$LB_ROOTFS" 2>/dev/null \
+        || true
+    if grep -q -- '-comp xz' "$LB_ROOTFS"; then
+        echo "ERROR: could not patch $LB_ROOTFS from xz to zstd" >&2
+        exit 1
+    fi
+    echo "live-build squashfs compression patched to zstd"
+fi
